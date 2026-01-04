@@ -1,7 +1,5 @@
-echo "# system" >> README.md
-git init
-git add README.md
-git commit -m "first commit"
-git branch -M main
-git remote add origin https://github.com/pinzen1004/system.git
-git push -u origin main
+pinzen
+1004
+smile
+
+
