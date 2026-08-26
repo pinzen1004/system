@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>系統管理員中心</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      color: #222;
+    }
+    .topbar {
+      background: #0d47a1;
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+    .topbar a {
+      color: #fff;
+      text-decoration: none;
+      background: #c62828;
+      padding: 8px 14px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 20px auto;
+      padding: 0 14px;
+    }
+    .panel {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 24px;
+    }
+    h3 {
+      margin: 0 0 10px;
+      font-size: 19px;
+      color: #0d47a1;
+    }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .metric {
+      border: 1px solid #d0d0d0;
+      border-left: 5px solid #1565c0;
+      border-radius: 6px;
+      padding: 10px;
+      background: #fafcff;
+    }
+    .metric b {
+      display: block;
+      font-size: 20px;
+      margin-top: 4px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    input[type="text"] {
+      width: 100%;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+      padding: 10px;
+      font-size: 14px;
+    }
+    button {
+      border: none;
+      border-radius: 4px;
+      padding: 10px 16px;
+      background: #1976d2;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+      font-size: 14px;
+      vertical-align: top;
+    }
+    th {
+      background: #e3f2fd;
+      color: #0d47a1;
+    }
+    .badge-danger {
+      display: inline-block;
+      background: #ffebee;
+      color: #b71c1c;
+      border: 1px solid #ef9a9a;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge-ok {
+      display: inline-block;
+      background: #e8f5e9;
+      color: #1b5e20;
+      border: 1px solid #a5d6a7;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .empty {
+      border: 1px dashed #bbb;
+      border-radius: 6px;
+      padding: 12px;
+      color: #666;
+      background: #fafafa;
+      font-size: 14px;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 860px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+      .row {
+        grid-template-columns: 1fr;
+      }
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>系統管理員中心</h1>
+    <a href="/api/login">登出</a>
+  </div>
+
+  <div class="container">
+    <div class="panel">
+      <h2>異常帳號與評價管理</h2>
+      <div class="summary" id="summaryMetrics"></div>
+    </div>
+
+    <div class="panel">
+      <h3>評價資料管理（低於 2 顆星）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>行程編號</th>
+              <th>日期</th>
+              <th>乘客</th>
+              <th>司機</th>
+              <th>評分</th>
+              <th>評語</th>
+              <th>車程</th>
+            </tr>
+          </thead>
+          <tbody id="lowRatingList"></tbody>
+        </table>
+      </div>
+      <div id="lowRatingEmpty" class="empty" style="display:none;">目前沒有低於 2 顆星的評價資料。</div>
+    </div>
+
+    <div class="panel">
+      <h3>司機帳號設定異常（由低分評價彙整）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>司機姓名</th>
+              <th>車牌</th>
+              <th>低分次數</th>
+              <th>最近低分日期</th>
+              <th>建議</th>
+            </tr>
+          </thead>
+          <tbody id="driverAnomalyList"></tbody>
+        </table>
+      </div>
+      <div id="driverAnomalyEmpty" class="empty" style="display:none;">目前沒有司機帳號異常資料。</div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <h3>乘客帳號查詢</h3>
+        <div class="row">
+          <input id="passengerQueryInput" type="text" placeholder="輸入乘客帳號（例：passenger1）">
+          <button type="button" onclick="queryPassenger()">查詢乘客</button>
+        </div>
+        <div id="passengerQueryResult" class="empty">請輸入乘客帳號進行查詢。</div>
+      </div>
+
+      <div class="panel">
+        <h3>司機資料查詢</h3>
+        <div class="row">
+          <input id="driverQueryInput" type="text" placeholder="輸入司機姓名 / 車牌 / 電話">
+          <button type="button" onclick="queryDriver()">查詢司機</button>
+        </div>
+        <div id="driverQueryResult" class="empty">請輸入司機資料進行查詢。</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LOW_SCORE_THRESHOLD = 2;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      renderDashboard();
+    });
+
+    window.addEventListener('storage', function(event) {
+      const targetKeys = ['passengerRides', 'passengerActiveRides', 'passengerProfile', 'driverProfile'];
+      if (targetKeys.includes(event.key)) {
+        renderDashboard();
+      }
+    });
+
+    function getCompletedRides() {
+      return JSON.parse(localStorage.getItem('passengerRides')) || [];
+    }
+
+    function getActiveRides() {
+      return JSON.parse(localStorage.getItem('passengerActiveRides')) || [];
+    }
+
+    function getPassengerProfile() {
+      return JSON.parse(localStorage.getItem('passengerProfile')) || {};
+    }
+
+    function getDriverProfile() {
+      return JSON.parse(localStorage.getItem('driverProfile')) || {};
+    }
+
+    function toScoreNumber(score) {
+      if (score === undefined || score === null || score === '') {
+        return NaN;
+      }
+      return Number(score);
+    }
+
+    function getLowRatingRides() {
+      return getCompletedRides().filter(function(ride) {
+        const score = toScoreNumber(ride.review && ride.review.score);
+        return !Number.isNaN(score) && score < LOW_SCORE_THRESHOLD;
+      });
+    }
+
+    function renderDashboard() {
+      const completed = getCompletedRides();
+      const active = getActiveRides();
+      const lowRating = getLowRatingRides();
+
+      renderSummary(completed.length, active.length, lowRating.length);
+      renderLowRatingTable(lowRating);
+      renderDriverAnomalyTable(lowRating);
+    }
+
+    function renderSummary(completedCount, activeCount, lowRatingCount) {
+      const driverAnomalyCount = countDriverAnomalies(getLowRatingRides());
+      const html = [
+        `<div class="metric">完成行程總數<b>${completedCount}</b></div>`,
+        `<div class="metric">進行中行程數<b>${activeCount}</b></div>`,
+        `<div class="metric">低分評價（&lt;2 星）<b>${lowRatingCount}</b></div>`,
+        `<div class="metric">司機帳號異常數<b>${driverAnomalyCount}</b></div>`
+      ].join('');
+      document.getElementById('summaryMetrics').innerHTML = html;
+    }
+
+    function renderLowRatingTable(lowRatingRides) {
+      const list = document.getElementById('lowRatingList');
+      const empty = document.getElementById('lowRatingEmpty');
+
+      if (lowRatingRides.length === 0) {
+        list.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+
+      empty.style.display = 'none';
+      list.innerHTML = lowRatingRides.map(function(ride) {
+        const comment = ride.review && ride.review.comment ? ride.review.comment : '未填寫';
+        const driverName = ride.driver && ride.driver.name ? ride.driver.name : '司機未定';
+        const driverPlate = ride.driver && ride.driver.plate ? ride.driver.plate : '未定';
+        const score = ride.review && ride.review.score ? ride.review.score : '未填寫';
+        return `
+          <tr>
+            <td>#${ride.id}</td>
+            <td>${ride.rideDate || ''} ${ride.rideTime || ''}</td>
+            <td>${ride.passengerName || '乘客'}<br><span class="badge-danger">帳號異常待追蹤</span></td>
+            <td>${driverName}<br>${driverPlate}</td>
+            <td>${score}</td>
+            <td>${comment}</td>
+            <td>${ride.pickupLocation || ''} → ${ride.dropoffLocation || ''}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function countDriverAnomalies(lowRatingRides) {
+      const map = new Map();
+      lowRatingRides.forEach(function(ride) {
+        const driverName = ride.driver && ride.driver.name ? ride.driver.name : '司機未定';
+        const driverPlate = ride.driver && ride.driver.plate ? ride.driver.plate : '未定';
+        const key = `${driverName}::${driverPlate}`;
+        const current = map.get(key) || { count: 0, latestDate: '' };
+        const rideDate = `${ride.rideDate || ''} ${ride.rideTime || ''}`.trim();
+        map.set(key, {
+          count: current.count + 1,
+          latestDate: rideDate > current.latestDate ? rideDate : current.latestDate
+        });
+      });
+      return map.size;
+    }
+
+    function renderDriverAnomalyTable(lowRatingRides) {
+      const list = document.getElementById('driverAnomalyList');
+      const empty = document.getElementById('driverAnomalyEmpty');
+      const map = new Map();
+
+      lowRatingRides.forEach(function(ride) {
+        const name = ride.driver && ride.driver.name ? ride.driver.name : '司機未定';
+        const plate = ride.driver && ride.driver.plate ? ride.driver.plate : '未定';
+        const key = `${name}::${plate}`;
+        const current = map.get(key) || { name: name, plate: plate, count: 0, latestDate: '' };
+        const rideDate = `${ride.rideDate || ''} ${ride.rideTime || ''}`.trim();
+        current.count += 1;
+        if (rideDate > current.latestDate) {
+          current.latestDate = rideDate;
+        }
+        map.set(key, current);
+      });
+
+      const rows = Array.from(map.values()).sort(function(a, b) {
+        return b.count - a.count;
+      });
+
+      if (rows.length === 0) {
+        list.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+
+      empty.style.display = 'none';
+      list.innerHTML = rows.map(function(item) {
+        const suggestion = item.count >= 2
+          ? '建議停權檢核與服務再訓練'
+          : '建議人工覆核該司機近期服務紀錄';
+        return `
+          <tr>
+            <td>${item.name}</td>
+            <td>${item.plate}</td>
+            <td><span class="badge-danger">${item.count} 次</span></td>
+            <td>${item.latestDate || '未提供'}</td>
+            <td>${suggestion}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function queryPassenger() {
+      const keyword = document.getElementById('passengerQueryInput').value.trim();
+      const result = document.getElementById('passengerQueryResult');
+
+      if (!keyword) {
+        result.className = 'empty';
+        result.textContent = '請先輸入乘客帳號。';
+        return;
+      }
+
+      const defaultAccount = 'passenger1';
+      const profile = getPassengerProfile();
+      const profileName = (profile.fullname || '').trim();
+      const accountMatched = keyword === defaultAccount;
+      const nameMatched = profileName && profileName === keyword;
+      if (!accountMatched && !nameMatched) {
+        result.className = 'empty';
+        result.textContent = '查無該乘客帳號資料。';
+        return;
+      }
+
+      const allRides = getCompletedRides().concat(getActiveRides());
+      const passengerName = profile.fullname || '乘客';
+      const relatedRides = allRides.filter(function(ride) {
+        return (ride.passengerName || '').trim() === passengerName;
+      });
+      const lowCount = relatedRides.filter(function(ride) {
+        const score = toScoreNumber(ride.review && ride.review.score);
+        return !Number.isNaN(score) && score < LOW_SCORE_THRESHOLD;
+      }).length;
+
+      result.className = '';
+      result.innerHTML = `
+        <div><span class="badge-ok">查詢成功</span></div>
+        <div style="margin-top:8px;">帳號：${defaultAccount}</div>
+        <div>姓名：${profile.fullname || '未設定'}</div>
+        <div>電話：${profile.phone || '未設定'}</div>
+        <div>Email：${profile.email || '未設定'}</div>
+        <div>關聯行程總數：${relatedRides.length}</div>
+        <div>低分紀錄數（<2 星）：${lowCount}</div>
+      `;
+    }
+
+    function queryDriver() {
+      const keyword = document.getElementById('driverQueryInput').value.trim().toLowerCase();
+      const result = document.getElementById('driverQueryResult');
+
+      if (!keyword) {
+        result.className = 'empty';
+        result.textContent = '請先輸入司機姓名、車牌或電話。';
+        return;
+      }
+
+      const profile = getDriverProfile();
+      const driverName = (profile.name || '').toLowerCase();
+      const driverPlate = (profile.plate || '').toLowerCase();
+      const driverPhone = (profile.phone || '').toLowerCase();
+
+      let matched = false;
+      if (keyword && (driverName.includes(keyword) || driverPlate.includes(keyword) || driverPhone.includes(keyword))) {
+        matched = true;
+      }
+
+      const allRides = getCompletedRides().concat(getActiveRides());
+      const relatedRides = allRides.filter(function(ride) {
+        const name = ride.driver && ride.driver.name ? ride.driver.name.toLowerCase() : '';
+        const plate = ride.driver && ride.driver.plate ? ride.driver.plate.toLowerCase() : '';
+        return name.includes(keyword) || plate.includes(keyword);
+      });
+
+      if (!matched && relatedRides.length === 0) {
+        result.className = 'empty';
+        result.textContent = '查無該司機資料。';
+        return;
+      }
+
+      const lowCount = relatedRides.filter(function(ride) {
+        const score = toScoreNumber(ride.review && ride.review.score);
+        return !Number.isNaN(score) && score < LOW_SCORE_THRESHOLD;
+      }).length;
+      const statusTag = lowCount > 0
+        ? '<span class="badge-danger">司機帳號設定異常</span>'
+        : '<span class="badge-ok">狀態正常</span>';
+
+      result.className = '';
+      result.innerHTML = `
+        <div>${statusTag}</div>
+        <div style="margin-top:8px;">姓名：${profile.name || '未設定'}</div>
+        <div>電話：${profile.phone || '未設定'}</div>
+        <div>車型：${profile.vehicleType || '未設定'}</div>
+        <div>車牌：${profile.plate || '未設定'}</div>
+        <div>關聯行程總數：${relatedRides.length}</div>
+        <div>低分紀錄數（<2 星）：${lowCount}</div>
+      `;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>乘客中心</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #f5f5f5; }
+    .navbar {
+      background: #1976d2;
+      color: white;
+      padding: 15px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .navbar h1 { font-size: 24px; }
+    .logout-btn {
+      background: #d32f2f;
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .logout-btn:hover { background: #b71c1c; }
+
+    .container { max-width: 1000px; margin: 20px auto; }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #ddd;
+    }
+    .tab-btn {
+      background: #f0f0f0;
+      border: none;
+      padding: 12px 20px;
+      cursor: pointer;
+      font-size: 16px;
+      border-bottom: 3px solid transparent;
+      transition: all 0.3s;
+    }
+    .tab-btn.active {
+      background: #1976d2;
+      color: white;
+      border-bottom-color: #1976d2;
+    }
+
+    .tab-content {
+      background: white;
+      padding: 30px;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      display: none;
+    }
+    .tab-content.active { display: block; }
+
+    /* 表單樣式 */
+    .form-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #333;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="tel"],
+    input[type="date"],
+    input[type="time"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+      font-family: Arial, sans-serif;
+    }
+    textarea { resize: vertical; min-height: 80px; }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .btn-primary {
+      background: #1976d2;
+      color: white;
+    }
+    .btn-primary:hover { background: #1565c0; }
+    .btn-secondary {
+      background: #f0f0f0;
+      color: #333;
+    }
+    .btn-secondary:hover { background: #e0e0e0; }
+
+    .success-msg {
+      background: #4caf50;
+      color: white;
+      padding: 15px;
+      border-radius: 4px;
+      margin-bottom: 20px;
+      display: none;
+    }
+    .success-msg.show { display: block; }
+
+    .fare-box {
+      background: #f9f9f9;
+      border: 2px solid #1976d2;
+      padding: 20px;
+      border-radius: 6px;
+      margin: 20px 0;
+      text-align: center;
+    }
+    .fare-box h3 { color: #1976d2; margin-bottom: 10px; }
+    .fare-amount {
+      font-size: 32px;
+      font-weight: bold;
+      color: #d32f2f;
+    }
+    .fare-note {
+      margin-top: 10px;
+      color: #666;
+      font-size: 13px;
+    }
+    .selection-group {
+      margin-top: 20px;
+    }
+    .selection-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .selection-option {
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      padding: 14px;
+      cursor: pointer;
+      background: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .selection-option:hover {
+      border-color: #1976d2;
+      box-shadow: 0 0 0 1px rgba(25, 118, 210, 0.15);
+    }
+    .selection-option input {
+      margin-right: 8px;
+    }
+    .selection-option-title {
+      font-weight: 600;
+      color: #222;
+    }
+    .selection-option-desc {
+      margin-top: 6px;
+      color: #666;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .pending-box {
+      background: #fff7e6;
+      border: 1px solid #ffd591;
+      color: #8c5f00;
+      padding: 14px 16px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      display: none;
+    }
+    .pending-box.show {
+      display: block;
+    }
+    .rating-panel {
+      background: #fff;
+      border: 2px solid #1976d2;
+      border-radius: 6px;
+      padding: 20px;
+      margin-top: 20px;
+      display: none;
+    }
+    .rating-panel.show {
+      display: block;
+    }
+    .section-title {
+      margin: 24px 0 12px;
+      color: #222;
+      font-size: 20px;
+    }
+    .empty-state {
+      color: #999;
+      text-align: center;
+      padding: 24px;
+      background: #fafafa;
+      border-radius: 6px;
+    }
+
+    .ride-item {
+      background: #f9f9f9;
+      padding: 20px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      border-left: 4px solid #1976d2;
+    }
+    .ride-item h4 { color: #1976d2; margin-bottom: 10px; }
+    .ride-info {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 15px;
+      font-size: 14px;
+    }
+    .ride-info-item { color: #666; }
+    .ride-info-label { font-weight: 600; color: #333; }
+
+    .driver-info {
+      background: #f0f0f0;
+      padding: 15px;
+      border-radius: 4px;
+      margin-bottom: 15px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 15px;
+      align-items: center;
+    }
+    .driver-avatar {
+      width: 60px;
+      height: 60px;
+      background: #1976d2;
+      border-radius: 50%;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 24px;
+    }
+    .driver-details h4 { margin-bottom: 5px; }
+    .driver-details p { font-size: 14px; color: #666; }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <h1>乘客中心</h1>
+    <button class="logout-btn" onclick="logout()">登出</button>
+  </div>
+
+  <div class="container">
+    <!-- Tab 導航 -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="profile" onclick="switchTab('profile', this)">個人資料</button>
+      <button class="tab-btn" data-tab="createRide" onclick="switchTab('createRide', this)">建立行程</button>
+      <button class="tab-btn" data-tab="history" onclick="switchTab('history', this)">歷史行程</button>
+    </div>
+
+    <!-- Tab 1: 個人資料管理 -->
+    <div id="profile" class="tab-content active">
+      <h2>個人資料管理</h2>
+      <div class="success-msg" id="profileSuccess">個人資料修改完成！</div>
+      <form id="profileForm" onsubmit="saveProfile(event)">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="fullname">姓名</label>
+            <input type="text" id="fullname" name="fullname" required />
+          </div>
+          <div class="form-group">
+            <label for="username">帳號</label>
+            <input type="text" id="username" name="username" disabled />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="password">密碼</label>
+            <input type="password" id="password" name="password" placeholder="留空不修改" />
+          </div>
+          <div class="form-group">
+            <label for="confirmPassword">確認密碼</label>
+            <input type="password" id="confirmPassword" name="confirmPassword" placeholder="留空不修改" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="phone">手機號碼</label>
+            <input type="tel" id="phone" name="phone" required />
+          </div>
+          <div class="form-group">
+            <label for="email">電子郵件</label>
+            <input type="email" id="email" name="email" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="cardNumber">信用卡號碼</label>
+          <input type="text" id="cardNumber" name="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cardName">持卡人姓名</label>
+            <input type="text" id="cardName" name="cardName" />
+          </div>
+          <div class="form-group">
+            <label for="cardExpiry">有效期限 (MM/YY)</label>
+            <input type="text" id="cardExpiry" name="cardExpiry" placeholder="MM/YY" maxlength="5" />
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button type="button" class="btn-secondary" onclick="resetProfileForm()">重置</button>
+          <button type="submit" class="btn-primary">確認送出</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Tab 2: 建立行程 -->
+    <div id="createRide" class="tab-content">
+      <h2>建立行程</h2>
+      <div id="ridePendingNotice" class="pending-box"></div>
+      <form id="createRideForm" onsubmit="createRide(event)">
+        <!-- 搭車時間選擇 -->
+        <div class="form-group">
+          <label for="rideType">搭車時間</label>
+          <select id="rideType" name="rideType" onchange="toggleRideTime()" required>
+            <option value="">-- 請選擇 --</option>
+            <option value="immediate">即時出發</option>
+            <option value="scheduled">預定行程</option>
+          </select>
+        </div>
+
+        <!-- 預定時間相關欄位 -->
+        <div id="scheduledTimeGroup" class="hidden">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="rideDate">日期</label>
+              <input type="date" id="rideDate" name="rideDate" onchange="applyScheduledMinimum()" />
+            </div>
+            <div class="form-group">
+              <label for="rideTime">時間</label>
+              <input type="time" id="rideTime" name="rideTime" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 上下車地址 -->
+        <div class="form-group">
+          <label for="pickupLocation">上車地址</label>
+          <input type="text" id="pickupLocation" name="pickupLocation" placeholder="例: 台北市中山區中山路100號" required />
+        </div>
+
+        <div class="form-group">
+          <label for="dropoffLocation">下車地址</label>
+          <input type="text" id="dropoffLocation" name="dropoffLocation" placeholder="例: 台北市信義區市府路1號" required />
+        </div>
+
+        <div class="form-group">
+          <label for="paymentMethod">付款方式</label>
+          <select id="paymentMethod" name="paymentMethod" required>
+            <option value="">-- 請選擇付款方式 --</option>
+            <option value="信用卡">信用卡</option>
+            <option value="現金">現金</option>
+            <option value="電子支付">電子支付</option>
+          </select>
+        </div>
+
+        <!-- 里程估算 (先隱藏，送出後顯示) -->
+        <div id="fareDisplay" class="hidden">
+          <input type="hidden" id="estimatedDistance" name="estimatedDistance" />
+
+          <div class="fare-box">
+            <h3>預估費用</h3>
+            <div class="fare-amount" id="fareAmount">$0</div>
+            <p class="fare-note" id="fareBreakdown">同一路線費用固定，依所選方案加價。</p>
+          </div>
+
+          <div class="selection-group">
+            <label>乘車方案</label>
+            <div class="selection-grid" id="rideOptionGroup">
+              <label class="selection-option">
+                <input type="radio" name="rideOption" value="petFriendly" onchange="updateFareForSelection()" />
+                <span class="selection-option-title">寵物友善</span>
+                <div class="selection-option-desc">可攜帶寵物</div>
+              </label>
+              <label class="selection-option">
+                <input type="radio" name="rideOption" value="nonSmoking" onchange="updateFareForSelection()" />
+                <span class="selection-option-title">無菸車</span>
+                <div class="selection-option-desc">車內禁菸</div>
+              </label>
+              <label class="selection-option">
+                <input type="radio" name="rideOption" value="sedan" onchange="updateFareForSelection()" checked />
+                <span class="selection-option-title">轎車</span>
+                <!-- <div class="selection-option-desc">預設方案，不加價</div> -->
+              </label>
+              <label class="selection-option">
+                <input type="radio" name="rideOption" value="nineSeater" onchange="updateFareForSelection()" />
+                <span class="selection-option-title">九人座</span>
+                <div class="selection-option-desc">多人乘車，加價 $200</div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button type="button" class="btn-secondary" onclick="resetCreateRideForm()">重置</button>
+          <button type="button" class="btn-primary" onclick="calculateFare()">計算費用</button>
+          <button type="submit" class="btn-primary hidden" id="confirmRideBtn">確認建立行程</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Tab 3: 歷史行程 -->
+    <div id="history" class="tab-content">
+      <h2>歷史行程</h2>
+      <h3 class="section-title">目前進行中行程</h3>
+      <div id="activeRidesList"></div>
+      <h3 class="section-title">已完成歷史行程</h3>
+      <div id="ridesList">
+        <!-- 行程項目將動態插入此處 -->
+      </div>
+      <div id="ratingPanel" class="rating-panel">
+        <h3>請為本趟司機評分</h3>
+        <p id="ratingRideSummary" style="margin: 10px 0 16px; color: #555;"></p>
+        <div class="form-group">
+          <label for="driverScore">評分</label>
+          <select id="driverScore">
+            <option value="">-- 請選擇 --</option>
+            <option value="5">5 分</option>
+            <option value="4">4 分</option>
+            <option value="3">3 分</option>
+            <option value="2">2 分</option>
+            <option value="1">1 分</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="driverComment">評價</label>
+          <textarea id="driverComment" placeholder="請填寫本趟乘車體驗"></textarea>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn-primary" onclick="submitRideReview()">送出評分與評價</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BASE_FARE = 90;
+    const PER_KM_RATE = 25;
+    const RIDE_OPTION_CONFIG = {
+      petFriendly: { label: '寵物友善', surcharge: 0 },
+      nonSmoking: { label: '無菸車', surcharge: 0 },
+      sedan: { label: '轎車', surcharge: 0 },
+      nineSeater: { label: '九人座', surcharge: 200 }
+    };
+    const DRIVER_POOL = [
+      { name: '王小明', rating: 4.8, sedanVehicle: '豐田 Camry (白色)', nineSeaterVehicle: '福斯 Caravelle (黑色)', plate: 'ABC-1234' },
+      { name: '陳怡君', rating: 4.9, sedanVehicle: '特斯拉 Model 3 (灰色)', nineSeaterVehicle: '現代 Staria (銀色)', plate: 'KLU-5721' },
+      { name: '林志遠', rating: 4.7, sedanVehicle: '本田 Accord (深藍)', nineSeaterVehicle: '賓士 Vito (白色)', plate: 'RXT-9086' },
+      { name: '張雅婷', rating: 4.9, sedanVehicle: '日產 Teana (黑色)', nineSeaterVehicle: 'Toyota Granvia (白色)', plate: 'MNB-2468' }
+    ];
+    let pendingCompletedRide = null;
+
+    // 初始化載入
+    document.addEventListener('DOMContentLoaded', function() {
+      initializeRideForm();
+      loadProfileData();
+      restorePendingRide();
+      loadRideHistory();
+    });
+
+    window.addEventListener('storage', function(event) {
+      if (event.key === 'passengerActiveRides' || event.key === 'passengerRides') {
+        restorePendingRide();
+        loadRideHistory();
+      }
+    });
+
+    // Tab 切換
+    function switchTab(tabName, clickedButton) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      
+      document.getElementById(tabName).classList.add('active');
+      const targetButton = clickedButton || document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+      if (targetButton) {
+        targetButton.classList.add('active');
+      }
+
+      if (tabName === 'history') {
+        loadRideHistory();
+      }
+    }
+
+    // ===== 個人資料管理 =====
+    function loadProfileData() {
+      // 從 localStorage 或後端載入 (示意)
+      const profile = JSON.parse(localStorage.getItem('passengerProfile')) || {};
+      document.getElementById('fullname').value = profile.fullname || '';
+      document.getElementById('username').value = 'passenger1'; // 從登入資訊
+      document.getElementById('phone').value = profile.phone || '';
+      document.getElementById('email').value = profile.email || '';
+      document.getElementById('cardNumber').value = profile.cardNumber || '';
+      document.getElementById('cardName').value = profile.cardName || '';
+      document.getElementById('cardExpiry').value = profile.cardExpiry || '';
+    }
+
+    function saveProfile(event) {
+      event.preventDefault();
+
+      const password = document.getElementById('password').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+
+      if (password !== confirmPassword && password !== '') {
+        alert('密碼不相符，請重新輸入');
+        return;
+      }
+
+      const profile = {
+        fullname: document.getElementById('fullname').value,
+        phone: document.getElementById('phone').value,
+        email: document.getElementById('email').value,
+        cardNumber: document.getElementById('cardNumber').value,
+        cardName: document.getElementById('cardName').value,
+        cardExpiry: document.getElementById('cardExpiry').value
+      };
+
+      // 保存到 localStorage (實際應傳送到後端)
+      localStorage.setItem('passengerProfile', JSON.stringify(profile));
+
+      // 顯示成功訊息
+      const successMsg = document.getElementById('profileSuccess');
+      successMsg.classList.add('show');
+      setTimeout(() => successMsg.classList.remove('show'), 3000);
+
+      // 重置表單
+      document.getElementById('password').value = '';
+      document.getElementById('confirmPassword').value = '';
+    }
+
+    function resetProfileForm() {
+      document.getElementById('profileForm').reset();
+      loadProfileData();
+    }
+
+    // ===== 建立行程 =====
+    function initializeRideForm() {
+      const rideDateInput = document.getElementById('rideDate');
+      rideDateInput.min = formatDateForInput(new Date());
+      applyScheduledMinimum();
+    }
+
+    function toggleRideTime() {
+      const rideType = document.getElementById('rideType').value;
+      const scheduledGroup = document.getElementById('scheduledTimeGroup');
+
+      if (rideType === 'scheduled') {
+        scheduledGroup.classList.remove('hidden');
+        document.getElementById('rideDate').required = true;
+        document.getElementById('rideTime').required = true;
+        applyScheduledMinimum();
+      } else {
+        scheduledGroup.classList.add('hidden');
+        document.getElementById('rideDate').required = false;
+        document.getElementById('rideTime').required = false;
+      }
+    }
+
+    function applyScheduledMinimum() {
+      const minimumDateTime = getMinimumScheduledDateTime();
+      const rideDateInput = document.getElementById('rideDate');
+      const rideTimeInput = document.getElementById('rideTime');
+      const minimumDate = formatDateForInput(minimumDateTime);
+      const minimumTime = formatTimeForInput(minimumDateTime);
+
+      rideDateInput.min = minimumDate;
+
+      if (!rideDateInput.value || rideDateInput.value < minimumDate) {
+        rideDateInput.value = minimumDate;
+      }
+
+      if (rideDateInput.value === minimumDate) {
+        rideTimeInput.min = minimumTime;
+        if (!rideTimeInput.value || rideTimeInput.value < minimumTime) {
+          rideTimeInput.value = minimumTime;
+        }
+      } else {
+        rideTimeInput.min = '00:00';
+      }
+    }
+
+    function validateScheduledRide() {
+      if (document.getElementById('rideType').value !== 'scheduled') {
+        return true;
+      }
+
+      applyScheduledMinimum();
+
+      const rideDate = document.getElementById('rideDate').value;
+      const rideTime = document.getElementById('rideTime').value;
+
+      if (!rideDate || !rideTime) {
+        alert('請選擇預定日期與時間');
+        return false;
+      }
+
+      const scheduledDateTime = new Date(`${rideDate}T${rideTime}:00`);
+      if (Number.isNaN(scheduledDateTime.getTime())) {
+        alert('預定時間格式錯誤');
+        return false;
+      }
+
+      if (scheduledDateTime < getMinimumScheduledDateTime()) {
+        alert('預定時間最早需為現在時間往後 30 分鐘');
+        return false;
+      }
+
+      return true;
+    }
+
+    function calculateFare() {
+      const pickup = document.getElementById('pickupLocation').value;
+      const dropoff = document.getElementById('dropoffLocation').value;
+
+      if (!pickup || !dropoff) {
+        alert('請輸入上下車地址');
+        return;
+      }
+
+      if (!validateScheduledRide()) {
+        return;
+      }
+
+      const distance = estimateDistance(pickup, dropoff);
+      const baseFare = Math.round(BASE_FARE + (distance * PER_KM_RATE));
+
+      document.getElementById('estimatedDistance').value = distance.toFixed(2) + ' km';
+      document.getElementById('fareDisplay').dataset.baseFare = String(baseFare);
+      updateFareForSelection();
+      document.getElementById('fareDisplay').classList.remove('hidden');
+      document.getElementById('confirmRideBtn').classList.remove('hidden');
+      hidePendingNotice();
+    }
+
+    function updateFareForSelection() {
+      const selectedOption = getSelectedRideOption();
+      const optionConfig = RIDE_OPTION_CONFIG[selectedOption];
+      const baseFare = Number(document.getElementById('fareDisplay').dataset.baseFare || 0);
+      const totalFare = baseFare + optionConfig.surcharge;
+
+      document.getElementById('fareAmount').textContent = '$' + totalFare;
+      document.getElementById('fareBreakdown').textContent = `基礎車資 $${baseFare}，${optionConfig.label}加價 $${optionConfig.surcharge}。`;
+    }
+
+    function createRide(event) {
+      event.preventDefault();
+
+      if (!validateScheduledRide()) {
+        return;
+      }
+
+      if (document.getElementById('fareDisplay').classList.contains('hidden')) {
+        alert('請先計算費用並確認方案');
+        return;
+      }
+
+      const selectedOption = getSelectedRideOption();
+      if (!selectedOption) {
+        alert('請選擇乘車方案');
+        return;
+      }
+
+      const driver = createRandomDriver(selectedOption);
+      const profile = JSON.parse(localStorage.getItem('passengerProfile')) || {};
+      const paymentMethod = document.getElementById('paymentMethod').value;
+
+      const rideData = {
+        id: Date.now(),
+        rideType: document.getElementById('rideType').value,
+        rideDate: document.getElementById('rideDate').value || new Date().toISOString().split('T')[0],
+        rideTime: document.getElementById('rideTime').value || new Date().toTimeString().split(' ')[0],
+        pickupLocation: document.getElementById('pickupLocation').value,
+        dropoffLocation: document.getElementById('dropoffLocation').value,
+        distance: parseFloat(document.getElementById('estimatedDistance').value),
+        fare: parseInt(document.getElementById('fareAmount').textContent.replace('$', ''), 10),
+        passengerName: profile.fullname || document.getElementById('username').value || '乘客',
+        paymentMethod,
+        rideOption: selectedOption,
+        rideOptionLabel: RIDE_OPTION_CONFIG[selectedOption].label,
+        driver,
+        status: '等待司機接單',
+        paymentStatus: '待付款'
+      };
+
+      const activeRides = getActiveRides();
+      activeRides.unshift(rideData);
+      saveActiveRides(activeRides);
+      loadRideHistory();
+
+      showPendingNotice('行程已送出，請等待司機端確認已抵達目的地。');
+      resetCreateRideForm();
+    }
+
+    function resetCreateRideForm() {
+      document.getElementById('createRideForm').reset();
+      document.getElementById('scheduledTimeGroup').classList.add('hidden');
+      document.getElementById('fareDisplay').classList.add('hidden');
+      document.getElementById('confirmRideBtn').classList.add('hidden');
+      document.getElementById('fareDisplay').dataset.baseFare = '0';
+      document.querySelector('input[name="rideOption"][value="sedan"]').checked = true;
+      applyScheduledMinimum();
+    }
+
+    // ===== 歷史行程 =====
+    function loadRideHistory() {
+      const activeRides = getActiveRides();
+      const rides = JSON.parse(localStorage.getItem('passengerRides')) || [];
+      const activeRidesList = document.getElementById('activeRidesList');
+      const ridesList = document.getElementById('ridesList');
+
+      if (activeRides.length === 0) {
+        activeRidesList.innerHTML = '<div class="empty-state">目前沒有進行中的行程</div>';
+      } else {
+        activeRidesList.innerHTML = activeRides.map(ride => `
+          <div class="ride-item">
+            <h4>行程 #${ride.id}</h4>
+            <div class="ride-info">
+              <div class="ride-info-item">
+                <span class="ride-info-label">搭乘日期：</span> ${ride.rideDate} ${ride.rideTime}
+              </div>
+              <div class="ride-info-item">
+                <span class="ride-info-label">狀態：</span> ${ride.status}
+              </div>
+              <div class="ride-info-item">
+                <span class="ride-info-label">付款狀態：</span> ${ride.paymentStatus}
+              </div>
+              <div class="ride-info-item">
+                <span class="ride-info-label">付款方式：</span> ${ride.paymentMethod || '未指定'}
+              </div>
+              <div class="ride-info-item">
+                <span class="ride-info-label">乘車方案：</span> ${ride.rideOptionLabel}
+              </div>
+              <div class="ride-info-item">
+                <span class="ride-info-label">上車地點：</span> ${ride.pickupLocation}
+              </div>
+              <div class="ride-info-item">
+                <span class="ride-info-label">下車地點：</span> ${ride.dropoffLocation}
+              </div>
+              <div class="ride-info-item">
+                <span class="ride-info-label">搭乘金額：</span> <strong style="color: #d32f2f;">$${ride.fare}</strong>
+              </div>
+            </div>
+
+            <h4 style="margin-top: 20px; margin-bottom: 10px;">司機資訊</h4>
+            <div class="driver-info">
+              <div class="driver-avatar">${ride.driver && ride.driver.name ? ride.driver.name.charAt(0) : '司'}</div>
+              <div class="driver-details">
+                <h4>${ride.driver && ride.driver.name ? ride.driver.name : '司機未定'}</h4>
+                <p>車型: ${ride.driver && ride.driver.vehicle ? ride.driver.vehicle : '未定'} | 車牌: ${ride.driver && ride.driver.plate ? ride.driver.plate : '未定'}</p>
+              </div>
+            </div>
+
+            ${ride.status === '待評分' ? `
+              <div class="btn-group">
+                <button type="button" class="btn-primary" onclick="resumeRideReview(${ride.id})">前往評分</button>
+              </div>
+            ` : ''}
+          </div>
+        `).join('');
+      }
+
+      if (rides.length === 0) {
+        ridesList.innerHTML = '<div class="empty-state">目前沒有歷史行程記錄</div>';
+        return;
+      }
+
+      ridesList.innerHTML = rides.map(ride => `
+        <div class="ride-item">
+          <h4>行程 #${ride.id}</h4>
+          <div class="ride-info">
+            <div class="ride-info-item">
+              <span class="ride-info-label">搭乘日期：</span> ${ride.rideDate} ${ride.rideTime}
+            </div>
+            <div class="ride-info-item">
+              <span class="ride-info-label">狀態：</span> ${ride.status}
+            </div>
+            <div class="ride-info-item">
+              <span class="ride-info-label">上車地點：</span> ${ride.pickupLocation}
+            </div>
+            <div class="ride-info-item">
+              <span class="ride-info-label">下車地點：</span> ${ride.dropoffLocation}
+            </div>
+            <div class="ride-info-item">
+              <span class="ride-info-label">乘車方案：</span> ${ride.rideOptionLabel || '轎車'}
+            </div>
+            <div class="ride-info-item">
+              <span class="ride-info-label">搭乘金額：</span> <strong style="color: #d32f2f;">$${ride.fare}</strong>
+            </div>
+            <div class="ride-info-item">
+              <span class="ride-info-label">付款方式：</span> ${ride.paymentMethod || '未指定'}
+            </div>
+          </div>
+
+          <h4 style="margin-top: 20px; margin-bottom: 10px;">司機資訊</h4>
+          <div class="driver-info">
+            <div class="driver-avatar">${ride.driver && ride.driver.name ? ride.driver.name.charAt(0) : '司'}</div>
+            <div class="driver-details">
+              <h4>${ride.driver && ride.driver.name ? ride.driver.name : '司機未定'}</h4>
+              <p>乘客評分: ${ride.review ? `⭐ ${ride.review.score}` : '尚未評分'} | 車型: ${ride.driver && ride.driver.vehicle ? ride.driver.vehicle : '未定'} | 車牌: ${ride.driver && ride.driver.plate ? ride.driver.plate : '未定'}</p>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div><span class="ride-info-label">乘客評分：</span> ${ride.review && ride.review.score ? `${ride.review.score} 分` : '未填寫'}</div>
+            <div style="margin-top: 8px;"><span class="ride-info-label">乘客評語：</span> ${ride.review && ride.review.comment ? ride.review.comment : '未填寫'}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openRatingPanel(ride) {
+      pendingCompletedRide = ride;
+      const driverName = ride.driver && ride.driver.name ? ride.driver.name : '司機';
+      const vehicle = ride.driver && ride.driver.vehicle ? ride.driver.vehicle : '未定';
+      const plate = ride.driver && ride.driver.plate ? ride.driver.plate : '未定';
+      document.getElementById('ratingRideSummary').textContent = `${driverName} | ${vehicle} | ${ride.pickupLocation} → ${ride.dropoffLocation} | $${ride.fare}`;
+      document.getElementById('driverScore').value = '';
+      document.getElementById('driverComment').value = '';
+      document.getElementById('ratingPanel').classList.add('show');
+      switchTab('history');
+    }
+
+    function submitRideReview() {
+      if (!pendingCompletedRide) {
+        return;
+      }
+
+      const score = document.getElementById('driverScore').value;
+      const comment = document.getElementById('driverComment').value.trim();
+
+      pendingCompletedRide.review = {
+        score: score || '',
+        comment: comment || ''
+      };
+
+      const rides = JSON.parse(localStorage.getItem('passengerRides')) || [];
+      rides.unshift(pendingCompletedRide);
+      localStorage.setItem('passengerRides', JSON.stringify(rides));
+      removeActiveRide(pendingCompletedRide.id);
+
+      document.getElementById('ratingPanel').classList.remove('show');
+      hidePendingNotice();
+      pendingCompletedRide = null;
+      loadRideHistory();
+      alert('感謝您留下寶貴意見!');
+    }
+
+    function resumeRideReview(rideId) {
+      const numericId = parseInt(rideId, 10);
+      const ride = getActiveRides().find(item => item.id === numericId);
+      if (!ride) {
+        alert('找不到該筆待評分行程');
+        return;
+      }
+
+      if (ride.status !== '待評分') {
+        alert('此行程尚未完成付款或仍在等待司機接單');
+        return;
+      }
+
+      const driverName = ride.driver && ride.driver.name ? ride.driver.name : '司機';
+      showPendingNotice(`司機 ${driverName} 已完成行程，請先完成評分與評價。`);
+      openRatingPanel(ride);
+    }
+
+    function showPendingNotice(message) {
+      const pendingNotice = document.getElementById('ridePendingNotice');
+      pendingNotice.textContent = message;
+      pendingNotice.classList.add('show');
+    }
+
+    function hidePendingNotice() {
+      const pendingNotice = document.getElementById('ridePendingNotice');
+      pendingNotice.textContent = '';
+      pendingNotice.classList.remove('show');
+    }
+
+    function getSelectedRideOption() {
+      const selectedOption = document.querySelector('input[name="rideOption"]:checked');
+      return selectedOption ? selectedOption.value : '';
+    }
+
+    function getActiveRides() {
+      return JSON.parse(localStorage.getItem('passengerActiveRides')) || [];
+    }
+
+    function saveActiveRides(rides) {
+      localStorage.setItem('passengerActiveRides', JSON.stringify(rides));
+    }
+
+    function upsertActiveRide(ride) {
+      const rides = getActiveRides();
+      const nextRides = rides.map(item => item.id === ride.id ? ride : item);
+      const exists = nextRides.some(item => item.id === ride.id);
+      saveActiveRides(exists ? nextRides : [ride, ...rides]);
+    }
+
+    function removeActiveRide(rideId) {
+      const rides = getActiveRides().filter(item => item.id !== rideId);
+      saveActiveRides(rides);
+    }
+
+    function restorePendingRide() {
+      const waitingForReviewRide = getActiveRides().find(ride => ride.status === '待評分' && ride.paymentStatus === '付款完成');
+      if (waitingForReviewRide) {
+        pendingCompletedRide = waitingForReviewRide;
+      } else {
+        pendingCompletedRide = null;
+      }
+    }
+
+    function estimateDistance(pickup, dropoff) {
+      const routeKey = `${pickup.trim().toLowerCase()}::${dropoff.trim().toLowerCase()}`;
+      let hash = 0;
+      for (let index = 0; index < routeKey.length; index += 1) {
+        hash = ((hash << 5) - hash) + routeKey.charCodeAt(index);
+        hash |= 0;
+      }
+
+      const normalized = Math.abs(hash % 2000) / 100;
+      return 2 + normalized;
+    }
+
+    function createRandomDriver(selectedOption) {
+      const driverTemplate = DRIVER_POOL[Math.floor(Math.random() * DRIVER_POOL.length)];
+      const isLargeVehicle = selectedOption === 'nineSeater';
+      const featureSuffix = selectedOption === 'petFriendly'
+        ? ' / 寵物友善'
+        : selectedOption === 'nonSmoking'
+          ? ' / 無菸車'
+          : '';
+
+      return {
+        name: driverTemplate.name,
+        rating: driverTemplate.rating,
+        vehicle: `${isLargeVehicle ? driverTemplate.nineSeaterVehicle : driverTemplate.sedanVehicle}${featureSuffix}`,
+        plate: driverTemplate.plate
+      };
+    }
+
+    function getMinimumScheduledDateTime() {
+      return new Date(Date.now() + 30 * 60 * 1000);
+    }
+
+    function formatDateForInput(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatTimeForInput(date) {
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      return `${hours}:${minutes}`;
+    }
+
+    // ===== 登出 =====
+    function logout() {
+      if (confirm('確定要登出嗎？')) {
+        window.location.href = '/api/login';
+      }
+    }
+  </script>
+</body>
+</html>

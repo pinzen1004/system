@@ -1,0 +1,3 @@
+com\payment\service\PaymentServiceTest.class
+com\payment\controller\PaymentControllerTest.class
+com\payment\PaymentSystemBootAppIT.class

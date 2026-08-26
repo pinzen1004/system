@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>司機中心</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #f5f5f5; color: #222; }
+    .navbar {
+      background: #1976d2;
+      color: white;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 12px;
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid #ddd;
+    }
+    .tab-btn {
+      border: none;
+      padding: 10px 16px;
+      border-radius: 6px 6px 0 0;
+      cursor: pointer;
+      font-weight: 700;
+      background: #e9ecef;
+      color: #333;
+    }
+    .tab-btn.active {
+      background: #1976d2;
+      color: white;
+    }
+    .tab-content {
+      display: none;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      padding: 24px;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .notice {
+      margin-bottom: 16px;
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: #e8f4ff;
+      color: #0d47a1;
+      display: none;
+    }
+    .notice.show { display: block; }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    input, select {
+      width: 100%;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 14px;
+    }
+    .photo-preview {
+      margin-top: 10px;
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #ddd;
+      display: none;
+    }
+    .sub-tabs {
+      display: flex;
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .sub-tab-btn {
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      background: #eef2f7;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .sub-tab-btn.active {
+      background: #1976d2;
+      color: white;
+    }
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      padding: 18px;
+      margin-bottom: 14px;
+      border-left: 4px solid #1976d2;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 20px;
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+    .label { font-weight: 700; }
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #1976d2;
+      color: white;
+    }
+    .btn.secondary {
+      background: #6c757d;
+    }
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+    .empty {
+      background: #fafafa;
+      border-radius: 8px;
+      text-align: center;
+      color: #999;
+      padding: 30px;
+    }
+    .history-filter {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: end;
+    }
+    .income-box {
+      margin-bottom: 14px;
+      background: #f0f8ff;
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: #0d47a1;
+      font-weight: 700;
+    }
+    @media (max-width: 768px) {
+      .form-row, .grid, .history-filter {
+        grid-template-columns: 1fr;
+      }
+      .btn-group {
+        justify-content: stretch;
+      }
+      .btn-group .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <h1>司機中心</h1>
+    <a href="/api/login" style="color: white; text-decoration: none; font-weight: 700;">登出</a>
+  </div>
+
+  <div class="container">
+    <div id="driverNotice" class="notice"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="account" onclick="switchTab('account', this)">司機帳號管理</button>
+      <button class="tab-btn" data-tab="orders" onclick="switchTab('orders', this)">接單管理</button>
+      <button class="tab-btn" data-tab="history" onclick="switchTab('history', this)">歷史行程(已完成)</button>
+    </div>
+
+    <div id="account" class="tab-content active">
+      <h2 style="margin-bottom: 16px;">司機帳號管理</h2>
+      <form id="driverProfileForm" onsubmit="saveDriverProfile(event)">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="driverName">司機名稱</label>
+            <input type="text" id="driverName" required />
+          </div>
+          <div class="form-group">
+            <label for="driverPhone">連絡電話</label>
+            <input type="tel" id="driverPhone" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="driverVehicleType">車型</label>
+            <input type="text" id="driverVehicleType" required />
+          </div>
+          <div class="form-group">
+            <label for="driverPlate">車號</label>
+            <input type="text" id="driverPlate" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="driverAvatar">司機大頭照</label>
+          <input type="file" id="driverAvatar" accept="image/*" required />
+          <img id="driverAvatarPreview" class="photo-preview" alt="司機大頭照預覽" />
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn secondary" onclick="resetDriverProfile()">重置</button>
+          <button type="submit" class="btn">儲存資料</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="orders" class="tab-content">
+      <h2 style="margin-bottom: 10px;">接單管理</h2>
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" data-subtab="scheduled" onclick="switchOrderTab('scheduled', this)">預約行程</button>
+        <button class="sub-tab-btn" data-subtab="immediate" onclick="switchOrderTab('immediate', this)">即時行程</button>
+      </div>
+      <div id="scheduledRideList"></div>
+      <div id="immediateRideList" style="display: none;"></div>
+    </div>
+
+    <div id="history" class="tab-content">
+      <h2 style="margin-bottom: 12px;">歷史行程(已完成)</h2>
+      <div class="history-filter">
+        <div class="form-group">
+          <label for="historyStartDate">開始日期</label>
+          <input type="date" id="historyStartDate" />
+        </div>
+        <div class="form-group">
+          <label for="historyEndDate">結束日期</label>
+          <input type="date" id="historyEndDate" />
+        </div>
+        <button type="button" class="btn" onclick="loadDriverHistory()">查詢</button>
+      </div>
+      <div id="driverIncomeSummary" class="income-box">查詢期間收入：$0</div>
+      <div id="driverHistoryList"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentOrderTab = 'scheduled';
+
+    document.addEventListener('DOMContentLoaded', function() {
+      bindDriverAvatarPreview();
+      loadDriverProfile();
+      loadOrderLists();
+      loadDriverHistory();
+    });
+
+    window.addEventListener('storage', function(event) {
+      if (event.key === 'passengerActiveRides' || event.key === 'passengerRides') {
+        loadOrderLists();
+        loadDriverHistory();
+      }
+    });
+
+    function switchTab(tabName, button) {
+      document.querySelectorAll('.tab-content').forEach(item => item.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(item => item.classList.remove('active'));
+      document.getElementById(tabName).classList.add('active');
+      if (button) {
+        button.classList.add('active');
+      }
+
+      if (tabName === 'orders') {
+        loadOrderLists();
+      }
+      if (tabName === 'history') {
+        loadDriverHistory();
+      }
+    }
+
+    function switchOrderTab(tabName, button) {
+      currentOrderTab = tabName;
+      document.querySelectorAll('.sub-tab-btn').forEach(item => item.classList.remove('active'));
+      button.classList.add('active');
+      document.getElementById('scheduledRideList').style.display = tabName === 'scheduled' ? 'block' : 'none';
+      document.getElementById('immediateRideList').style.display = tabName === 'immediate' ? 'block' : 'none';
+    }
+
+    function getDriverProfile() {
+      return JSON.parse(localStorage.getItem('driverProfile')) || null;
+    }
+
+    function saveDriverProfileToStorage(profile) {
+      localStorage.setItem('driverProfile', JSON.stringify(profile));
+    }
+
+    function bindDriverAvatarPreview() {
+      const avatarInput = document.getElementById('driverAvatar');
+      avatarInput.addEventListener('change', function() {
+        const file = avatarInput.files[0];
+        if (!file) {
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(event) {
+          const preview = document.getElementById('driverAvatarPreview');
+          preview.src = event.target.result;
+          preview.style.display = 'block';
+          preview.dataset.base64 = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadDriverProfile() {
+      const profile = getDriverProfile();
+      if (!profile) {
+        return;
+      }
+
+      document.getElementById('driverName').value = profile.name || '';
+      document.getElementById('driverPhone').value = profile.phone || '';
+      document.getElementById('driverVehicleType').value = profile.vehicleType || '';
+      document.getElementById('driverPlate').value = profile.plate || '';
+
+      if (profile.avatarBase64) {
+        const preview = document.getElementById('driverAvatarPreview');
+        preview.src = profile.avatarBase64;
+        preview.style.display = 'block';
+        preview.dataset.base64 = profile.avatarBase64;
+      }
+    }
+
+    function saveDriverProfile(event) {
+      event.preventDefault();
+
+      const name = document.getElementById('driverName').value.trim();
+      const phone = document.getElementById('driverPhone').value.trim();
+      const vehicleType = document.getElementById('driverVehicleType').value.trim();
+      const plate = document.getElementById('driverPlate').value.trim();
+      const preview = document.getElementById('driverAvatarPreview');
+      const avatarBase64 = preview.dataset.base64 || '';
+
+      if (!name || !phone || !vehicleType || !plate || !avatarBase64) {
+        showNotice('請完整填寫司機名稱、車型、車號、連絡電話並上傳大頭照後再送出。');
+        return;
+      }
+
+      const profile = { name, phone, vehicleType, plate, avatarBase64 };
+      saveDriverProfileToStorage(profile);
+      showNotice('司機帳號資料已儲存。');
+      applyDriverProfileToActiveRides(profile);
+      loadOrderLists();
+      loadDriverHistory();
+    }
+
+    function resetDriverProfile() {
+      document.getElementById('driverProfileForm').reset();
+      const preview = document.getElementById('driverAvatarPreview');
+      preview.removeAttribute('src');
+      preview.style.display = 'none';
+      preview.dataset.base64 = '';
+      loadDriverProfile();
+    }
+
+    function getActiveRides() {
+      return JSON.parse(localStorage.getItem('passengerActiveRides')) || [];
+    }
+
+    function saveActiveRides(rides) {
+      localStorage.setItem('passengerActiveRides', JSON.stringify(rides));
+    }
+
+    function getCompletedRides() {
+      return JSON.parse(localStorage.getItem('passengerRides')) || [];
+    }
+
+    function applyDriverProfileToActiveRides(profile) {
+      const rides = getActiveRides();
+      if (rides.length === 0) {
+        return;
+      }
+
+      const updated = rides.map(ride => ({
+        ...ride,
+        driver: {
+          ...ride.driver,
+          name: profile.name,
+          vehicle: profile.vehicleType,
+          plate: profile.plate
+        }
+      }));
+      saveActiveRides(updated);
+    }
+
+    function loadOrderLists() {
+      const profile = getDriverProfile();
+      const rides = getActiveRides();
+      const scheduledRides = rides.filter(ride => ride.rideType === 'scheduled');
+      const immediateRides = rides.filter(ride => ride.rideType !== 'scheduled');
+      const runningImmediate = immediateRides.find(ride => ride.status === '行程進行中');
+
+      renderOrderList('scheduledRideList', scheduledRides, profile, runningImmediate);
+      renderOrderList('immediateRideList', immediateRides, profile, runningImmediate);
+
+      if (currentOrderTab === 'scheduled') {
+        document.getElementById('scheduledRideList').style.display = 'block';
+        document.getElementById('immediateRideList').style.display = 'none';
+      } else {
+        document.getElementById('scheduledRideList').style.display = 'none';
+        document.getElementById('immediateRideList').style.display = 'block';
+      }
+    }
+
+    function renderOrderList(containerId, rides, profile, runningImmediate) {
+      const container = document.getElementById(containerId);
+
+      if (rides.length === 0) {
+        container.innerHTML = '<div class="empty">目前沒有行程資料</div>';
+        return;
+      }
+
+      container.innerHTML = rides.map(ride => {
+        const canStart = canStartRide(ride, runningImmediate);
+        const startDisabled = !canStart.allowed || ride.status !== '等待司機接單';
+        const endDisabled = ride.status !== '行程進行中';
+
+        return `
+          <div class="card">
+            <h3>行程 #${ride.id}</h3>
+            <div class="grid">
+              <div><span class="label">乘客姓名：</span>${ride.passengerName || '乘客'}</div>
+              <div><span class="label">乘車類型：</span>${ride.rideType === 'scheduled' ? '預約行程' : '即時行程'}</div>
+              <div><span class="label">上車地點：</span>${ride.pickupLocation}</div>
+              <div><span class="label">下車地點：</span>${ride.dropoffLocation}</div>
+              <div><span class="label">搭乘日期：</span>${ride.rideDate} ${ride.rideTime}</div>
+              <div><span class="label">付款方式：</span>${ride.paymentMethod || '未指定'}</div>
+              <div><span class="label">狀態：</span>${ride.status}</div>
+              <div><span class="label">付款狀態：</span>${ride.paymentStatus}</div>
+              <div><span class="label">車資：</span>$${ride.fare}</div>
+            </div>
+            <div class="btn-group">
+              <button class="btn" onclick="startRide(${ride.id})" ${startDisabled ? 'disabled' : ''}>開始行程</button>
+              <button class="btn secondary" onclick="endRide(${ride.id})" ${endDisabled ? 'disabled' : ''}>結束行程(已抵達)</button>
+            </div>
+            ${canStart.allowed ? '' : `<div style="margin-top:10px;color:#b26a00;font-size:13px;">${canStart.reason}</div>`}
+            ${!profile ? '<div style="margin-top:10px;color:#b00020;font-size:13px;">請先完成司機帳號管理資料，才能正式接單。</div>' : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function canStartRide(ride, runningImmediate) {
+      if (ride.status !== '等待司機接單') {
+        return { allowed: false, reason: '目前狀態不可開始。' };
+      }
+
+      const profile = getDriverProfile();
+      if (!profile) {
+        return { allowed: false, reason: '請先完成司機帳號資料。' };
+      }
+
+      if (ride.rideType !== 'scheduled' && runningImmediate && runningImmediate.id !== ride.id) {
+        return { allowed: false, reason: '即時行程一次只能開始一單，請先完成進行中的即時行程。' };
+      }
+
+      return { allowed: true, reason: '' };
+    }
+
+    function isDriverAtPickup(pickupLocation) {
+      const currentLocation = (localStorage.getItem('driverCurrentLocation') || pickupLocation || '').trim();
+      return currentLocation === pickupLocation;
+    }
+
+    function startRide(rideId) {
+      const rides = getActiveRides();
+      const targetRide = rides.find(ride => ride.id === rideId);
+      if (!targetRide) {
+        showNotice('找不到該筆行程。');
+        return;
+      }
+
+      const runningImmediate = rides.find(ride => ride.rideType !== 'scheduled' && ride.status === '行程進行中');
+      const canStart = canStartRide(targetRide, runningImmediate);
+      if (!canStart.allowed) {
+        showNotice(canStart.reason);
+        return;
+      }
+
+      const updated = rides.map(ride => {
+        if (ride.id !== rideId) {
+          return ride;
+        }
+
+        return {
+          ...ride,
+          status: '行程進行中',
+          paymentStatus: '待付款'
+        };
+      });
+
+      saveActiveRides(updated);
+      showNotice('行程已開始，請抵達目的地後再點擊「結束行程」。');
+      loadOrderLists();
+    }
+
+    function endRide(rideId) {
+      const rides = getActiveRides();
+      const updated = rides.map(ride => {
+        if (ride.id !== rideId) {
+          return ride;
+        }
+
+        if (ride.status !== '行程進行中') {
+          return ride;
+        }
+
+        return {
+          ...ride,
+          status: '待評分',
+          paymentStatus: '付款完成',
+          completedAt: new Date().toISOString()
+        };
+      });
+
+      saveActiveRides(updated);
+      showNotice('已標記抵達目的地，乘客端現在可填寫評分與評語。');
+      loadOrderLists();
+      loadDriverHistory();
+    }
+
+    function loadDriverHistory() {
+      const startDate = document.getElementById('historyStartDate').value;
+      const endDate = document.getElementById('historyEndDate').value;
+      const allCompleted = getCompletedRides();
+
+      const filtered = allCompleted.filter(ride => {
+        const rideDate = ride.rideDate || '';
+        if (startDate && rideDate < startDate) {
+          return false;
+        }
+        if (endDate && rideDate > endDate) {
+          return false;
+        }
+        return true;
+      });
+
+      const income = filtered.reduce((sum, ride) => sum + Number(ride.fare || 0), 0);
+      document.getElementById('driverIncomeSummary').textContent = `查詢期間收入：$${income}`;
+
+      const list = document.getElementById('driverHistoryList');
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="empty">查無符合期間的歷史行程</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(ride => `
+        <div class="card">
+          <h3>完成行程 #${ride.id}</h3>
+          <div class="grid">
+            <div><span class="label">乘客姓名：</span>${ride.passengerName || '乘客'}</div>
+            <div><span class="label">搭乘日期：</span>${ride.rideDate} ${ride.rideTime}</div>
+            <div><span class="label">上車地點：</span>${ride.pickupLocation}</div>
+            <div><span class="label">下車地點：</span>${ride.dropoffLocation}</div>
+            <div><span class="label">付款方式：</span>${ride.paymentMethod || '未指定'}</div>
+            <div><span class="label">金額：</span>$${ride.fare}</div>
+            <div><span class="label">乘客評分：</span>${ride.review && ride.review.score ? `${ride.review.score} 分` : '未填寫'}</div>
+            <div><span class="label">乘客評語：</span>${ride.review && ride.review.comment ? ride.review.comment : '未填寫'}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function showNotice(message) {
+      const notice = document.getElementById('driverNotice');
+      notice.textContent = message;
+      notice.classList.add('show');
+      window.setTimeout(function() {
+        notice.classList.remove('show');
+      }, 1800);
+    }
+  </script>
+</body>
+</html>
